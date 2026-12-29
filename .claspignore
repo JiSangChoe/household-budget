@@ -1,0 +1,8 @@
+# Apps Script 업로드 제외 파일
+.git/**
+.gitignore
+.claspignore
+.clasp.json
+.clasp.json.example
+README.md
+node_modules/**

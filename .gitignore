@@ -1,0 +1,11 @@
+# clasp 로컬 프로젝트 설정 (scriptId 포함)
+.clasp.json
+.clasprc.json
+
+# 환경 변수 및 로컬 임시 파일
+.env
+.env.*
+node_modules/
+.DS_Store
+Thumbs.db
+*.log

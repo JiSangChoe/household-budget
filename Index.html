@@ -1,0 +1,1013 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F3F5F7" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#0C1015" media="(prefers-color-scheme: dark)" />
+  <title>공동 가계부</title>
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('household_budget_theme_v1');
+        var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+        var theme = (saved === 'dark' || saved === 'light') ? saved : (prefersDark ? 'dark' : 'light');
+        document.documentElement.setAttribute('data-theme', theme);
+      } catch (e) {}
+    })();
+  </script>
+  <?!= include('Styles'); ?>
+</head>
+<body>
+  <!-- ================= 접근 제어 화면 ================= -->
+  <section id="authGate" class="auth-gate hidden" aria-live="polite">
+    <div class="auth-card">
+      <div id="authIcon" class="auth-icon denied" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+      </div>
+      <h2 id="authTitle" class="auth-title">접근 권한 확인</h2>
+      <p id="authDesc" class="auth-desc">허용된 Google 계정만 접근할 수 있습니다.</p>
+      <div id="authEmailChip" class="auth-email-chip hidden"></div>
+      <div id="authRetryWrap" class="auth-actions">
+        <button type="button" class="btn btn-primary" onclick="window.location.reload()">다시 확인</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 메인 앱 셸 (PC 사이드바 + Bento 워크스페이스) ================= -->
+  <div id="appShell" class="app-shell hidden">
+    <!-- 좌측 고정 사이드바 (PC / 태블릿) -->
+    <aside id="appSidebar" class="sidebar" aria-label="사이드바 내비게이션">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+              <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+            </svg>
+          </div>
+          <span class="sidebar-brand-name">공동 가계부</span>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="주요 메뉴">
+          <button type="button" class="side-link active" data-view="dashboard">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="7" height="9" x="3" y="3" rx="1.5"></rect>
+              <rect width="7" height="5" x="14" y="3" rx="1.5"></rect>
+              <rect width="7" height="9" x="14" y="12" rx="1.5"></rect>
+              <rect width="7" height="5" x="3" y="16" rx="1.5"></rect>
+            </svg>
+            <span class="side-link-text">대시보드</span>
+          </button>
+
+          <button type="button" class="side-link" data-view="expenses">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path><path d="M7 12h14"></path><path d="M10 18h11"></path>
+              <circle cx="4" cy="12" r="1"></circle><circle cx="7" cy="18" r="1"></circle>
+            </svg>
+            <span class="side-link-text">지출 관리</span>
+            <span id="sideExpenseBadge" class="side-badge num hidden">0</span>
+          </button>
+
+          <button type="button" class="side-link" data-view="schedule">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="18" height="18" x="3" y="4" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+            <span class="side-link-text">결제 일정</span>
+            <span id="navUpcomingBadge" class="side-badge accent num hidden">0</span>
+          </button>
+
+          <div class="side-divider"></div>
+
+          <button type="button" class="side-link" id="copyMonthBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <rect width="14" height="14" x="8" y="8" rx="2"></rect>
+              <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"></path>
+            </svg>
+            <span class="side-link-text">다른 월 복사</span>
+          </button>
+
+          <button type="button" class="side-link" id="activityBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9"></circle>
+              <polyline points="12 7 12 12 15 15"></polyline>
+            </svg>
+            <span class="side-link-text">변경 이력</span>
+          </button>
+
+          <button type="button" class="side-link hidden" id="adminBtn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"></path>
+              <circle cx="9" cy="7" r="4"></circle>
+              <path d="M22 21v-2a4 4 0 0 0-3-3.87"></path>
+              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+            </svg>
+            <span class="side-link-text">권한 관리</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button type="button" class="sync-card" id="manualSyncBtn" title="클릭하여 지금 동기화">
+          <div class="sync-card-top">
+            <span class="sync-dot" id="syncDot"></span>
+            <span class="sync-card-title">공동 편집 동기화</span>
+          </div>
+          <span class="sync-card-sub num" id="syncText">동기화됨</span>
+        </button>
+
+        <button type="button" class="side-collapse-btn" id="sidebarCollapseBtn" aria-label="사이드바 접기">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6"></polyline>
+          </svg>
+          <span class="side-link-text">사이드바 접기</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- 우측 워크스페이스 -->
+    <div class="workspace">
+      <!-- 네트워크 오프라인 배너 -->
+      <div id="offlineBanner" class="offline-banner hidden" role="status">
+        <span>오프라인 상태입니다. 연결이 복구되면 자동으로 동기화됩니다.</span>
+        <button type="button" class="btn-link" id="retryNetworkBtn">재시도</button>
+      </div>
+
+      <!-- 상단 바 -->
+      <header class="topbar">
+        <div class="topbar-inner">
+          <div class="topbar-left">
+            <!-- 모바일 전용 브랜드 -->
+            <div class="mobile-brand">
+              <div class="brand-mark sm" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path>
+                  <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path>
+                </svg>
+              </div>
+              <div class="mobile-brand-copy">
+                <span class="mobile-brand-title">공동 가계부</span>
+                <span class="mobile-sync-mini" id="mobileSyncText">동기화됨</span>
+              </div>
+            </div>
+
+            <!-- 데스크톱 글로벌 퀵 검색 -->
+            <div class="global-search desktop-only">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="8"></circle>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                </svg>
+              </span>
+              <input type="text" id="globalSearchInput" placeholder="항목, 결제수단, 비고 빠른 검색..." autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="topbar-right">
+            <!-- 월 선택기 -->
+            <div class="month-switcher">
+              <button type="button" class="month-step-btn" id="prevMonthBtn" aria-label="이전 달">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+              </button>
+              <div class="month-label-wrap">
+                <span class="month-display num" id="monthDisplay">2026년 12월</span>
+                <input type="month" class="month-input-hidden" id="monthPicker" aria-label="월 선택" />
+              </div>
+              <button type="button" class="month-step-btn" id="nextMonthBtn" aria-label="다음 달">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+              </button>
+            </div>
+
+            <!-- 테마 전환 -->
+            <button type="button" class="icon-btn" id="themeToggleBtn" title="다크/라이트 모드 전환" aria-label="테마 전환">
+              <svg id="themeIconSun" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="4"></circle>
+                <path d="M12 2v2"></path><path d="M12 20v2"></path>
+                <path d="m4.93 4.93 1.41 1.41"></path><path d="m17.66 17.66 1.41 1.41"></path>
+                <path d="M2 12h2"></path><path d="M20 12h2"></path>
+                <path d="m6.34 17.66-1.41 1.41"></path><path d="m19.07 4.93-1.41 1.41"></path>
+              </svg>
+              <svg id="themeIconMoon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+              </svg>
+            </button>
+
+            <button type="button" class="btn btn-primary btn-sm desktop-only" id="topAddItemBtn">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>지출 추가</span>
+            </button>
+
+            <div class="user-chip desktop-only" id="userBadge" title="">
+              <span class="user-avatar" id="userAvatar">U</span>
+              <span class="user-name" id="userNameText">사용자</span>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- 월 전환 스켈레톤 UI -->
+      <div id="loadingSkeleton" class="skeleton-wrap hidden" aria-hidden="true">
+        <div class="bento-top-row">
+          <div class="bento-card skeleton-card" style="min-height: 290px;">
+            <div class="sk-line sk-sm"></div>
+            <div class="sk-line sk-lg"></div>
+            <div class="sk-bars"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+          </div>
+          <div class="bento-card skeleton-card" style="min-height: 290px;">
+            <div class="sk-line sk-sm"></div><div class="sk-line sk-md"></div>
+            <div class="sk-line sk-sm"></div><div class="sk-line sk-md"></div>
+            <div class="sk-line sk-sm"></div><div class="sk-line sk-md"></div>
+          </div>
+        </div>
+        <div class="bento-bottom-row">
+          <div class="bento-card skeleton-card" style="min-height: 240px;"><div class="sk-line sk-sm"></div><div class="sk-circle"></div></div>
+          <div class="bento-card skeleton-card" style="min-height: 240px;"><div class="sk-line sk-sm"></div><div class="sk-circle"></div></div>
+          <div class="bento-card skeleton-card" style="min-height: 240px;"><div class="sk-line sk-sm"></div><div class="sk-line sk-full"></div><div class="sk-line sk-full"></div></div>
+        </div>
+      </div>
+
+      <!-- 메인 컨텐츠 -->
+      <main id="mainContent" class="main-content">
+
+        <!-- ========================================================= -->
+        <!-- VIEW 1: Bento 금융 대시보드                                -->
+        <!-- ========================================================= -->
+        <section id="viewDashboard" class="view-section" aria-label="대시보드">
+          <!-- 상단 Bento Row: 메인 지출 분석 차트(좌) + 핵심 재무 지표 스택(우) -->
+          <div class="bento-top-row">
+            <!-- Hero Analytics + Monthly Spending Limit -->
+            <div class="bento-col-main">
+              <div class="bento-card hero-chart-card">
+                <div class="bento-head">
+                  <div>
+                    <div class="bento-eyebrow">월간 총지출</div>
+                    <div class="hero-amount-line">
+                      <span class="hero-amount num" id="summaryExpense">0원</span>
+                      <span class="pill pill-accent num" id="summaryRatePill">0%</span>
+                    </div>
+                  </div>
+                  <div class="seg-mini" id="barModeSeg" role="tablist" aria-label="막대 차트 기준">
+                    <button type="button" class="seg-mini-btn active" data-barmode="category">카테고리별</button>
+                    <button type="button" class="seg-mini-btn" data-barmode="timeline">주차별</button>
+                  </div>
+                </div>
+
+                <!-- 인터랙티브 세로 막대 차트 -->
+                <div id="heroBarChart" class="hero-bar-chart" aria-label="지출 추이 차트"></div>
+              </div>
+
+              <!-- 월간 지출 한도 (Monthly Spending Limit 바) -->
+              <div class="bento-card limit-card">
+                <div class="limit-head">
+                  <div>
+                    <span class="bento-title">월간 예산 진행률</span>
+                    <span class="limit-caption num" id="summaryRateCaption">수입 대비 지출 0%</span>
+                  </div>
+                  <button type="button" class="btn-icon-soft" id="editLimitSalaryBtn" title="월간 총수입 수정" aria-label="월간 총수입 수정">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+                  </button>
+                </div>
+                <div class="limit-bar-track" aria-hidden="true">
+                  <div class="limit-bar-fill" id="expenseProgressFill" style="width: 0%;"></div>
+                </div>
+                <div class="limit-foot num">
+                  <span>지출 <strong id="limitSpentText">0원</strong></span>
+                  <span>수입 한도 <strong id="limitTotalText">0원</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 우측 핵심 재무 지표 스택 (총수입 / 고정 / 기타 / 예상 잔액) -->
+            <div class="bento-card stats-stack-card">
+              <div class="stat-block clickable" id="salaryCard" role="button" tabindex="0" aria-label="월간 총수입 수정">
+                <div class="stat-block-head">
+                  <span class="stat-label">월간 총수입</span>
+                  <span class="pill pill-neutral">수정</span>
+                </div>
+                <div class="stat-value num" id="summarySalary">0원</div>
+                <div class="stat-sub" id="summarySalaryMemo">클릭하여 급여 입력</div>
+              </div>
+
+              <div class="stat-divider"></div>
+
+              <div class="stat-block">
+                <div class="stat-block-head">
+                  <span class="stat-label">예상 잔액</span>
+                  <span class="pill pill-positive" id="balanceStatusPill">여유</span>
+                </div>
+                <div class="stat-value num positive" id="summaryBalance">0원</div>
+                <div class="stat-sub num" id="summaryBalanceSub">수입 - 총지출</div>
+              </div>
+
+              <div class="stat-divider"></div>
+
+              <div class="stat-split-grid">
+                <button type="button" class="stat-mini-btn" id="fixedKpiCard">
+                  <div class="stat-mini-head">
+                    <span class="dot-indicator fixed"></span>
+                    <span>고정지출</span>
+                  </div>
+                  <div class="stat-mini-val num" id="summaryFixedExpense">0원</div>
+                  <div class="stat-mini-pct num" id="fixedPctText">0%</div>
+                </button>
+
+                <button type="button" class="stat-mini-btn" id="otherKpiCard">
+                  <div class="stat-mini-head">
+                    <span class="dot-indicator other"></span>
+                    <span>기타지출</span>
+                  </div>
+                  <div class="stat-mini-val num" id="summaryOtherExpense">0원</div>
+                  <div class="stat-mini-pct num" id="otherPctText">0%</div>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 하단 Bento Row (3열: 카테고리별 분석 + 재무 건전성 반원 게이지 + 결제 예정 일정) -->
+          <div class="bento-bottom-row">
+            <!-- Card 1: 카테고리별 지출 비중 (도넛 + 세그먼트 바 + 색상 커스텀) -->
+            <div class="bento-card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="bento-title">카테고리별 지출 비중</h2>
+                  <div class="panel-sub">색상 점 클릭 시 그래프 색상 변경</div>
+                </div>
+                <div class="seg-mini" id="donutLevelSeg" role="tablist" aria-label="차트 기준">
+                  <button type="button" class="seg-mini-btn active" data-level="root">대분류</button>
+                  <button type="button" class="seg-mini-btn" data-level="sub">세부분류</button>
+                </div>
+              </div>
+              <!-- 세그먼트 요약 막대 (Cost Analysis 스타일) -->
+              <div id="costSegmentBar" class="cost-segment-bar hidden" aria-hidden="true"></div>
+              <div id="donutChartBody" class="donut-body"></div>
+            </div>
+
+            <!-- Card 2: 재무 건전성 반원 게이지 + 필수/선택 비중 -->
+            <div class="bento-card panel-card health-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="bento-title">수입 대비 지출 비율</h2>
+                  <div class="panel-sub">필수 · 선택 지출 균형</div>
+                </div>
+                <span class="pill pill-positive num" id="healthStatusBadge">안정</span>
+              </div>
+
+              <!-- 반원 SVG 게이지 (Financial Health 스타일) -->
+              <div class="gauge-wrap">
+                <svg class="gauge-svg" viewBox="0 0 220 124" role="img" aria-label="수입 대비 지출 비율 게이지">
+                  <path class="gauge-track" d="M 22 108 A 88 88 0 0 1 198 108" />
+                  <path id="gaugeArcFill" class="gauge-fill" d="M 22 108 A 88 88 0 0 1 198 108" stroke-dasharray="276.46 276.46" stroke-dashoffset="276.46" />
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-pct num" id="gaugePctText">0%</div>
+                  <div class="gauge-label" id="gaugeSubLabel">예산 사용률</div>
+                </div>
+              </div>
+
+              <!-- 필수 vs 선택 구성 -->
+              <div class="essential-box">
+                <div class="essential-head">
+                  <span>필수 · 선택 지출</span>
+                  <span class="num" id="essentialRatioLabel">0% / 0%</span>
+                </div>
+                <div class="dual-bar" aria-hidden="true">
+                  <div class="dual-bar-essential" id="essentialBarFill" style="width: 0%;"></div>
+                  <div class="dual-bar-optional" id="optionalBarFill" style="width: 0%;"></div>
+                </div>
+                <div class="dual-bar-legend num">
+                  <span><i class="swatch essential"></i>필수 <strong id="summaryEssentialAmt">0원</strong></span>
+                  <span><i class="swatch optional"></i>선택 <strong id="summaryOptionalAmt">0원</strong></span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Card 3: 결제 예정 일정 -->
+            <div class="bento-card panel-card">
+              <div class="panel-header">
+                <div>
+                  <h2 class="bento-title">결제 예정 일정</h2>
+                  <div class="panel-sub num" id="dashUpcomingSummary">예정 0건 · 0원</div>
+                </div>
+                <button type="button" class="btn-text" id="goScheduleBtn">전체 보기</button>
+              </div>
+              <div id="dashUpcomingList" class="upcoming-list"></div>
+            </div>
+          </div>
+
+          <!-- 빈 달 빠른 시작 배너 -->
+          <div id="dashQuickStart" class="bento-card quick-start-card hidden">
+            <div class="quick-start-copy">
+              <h3 id="dashEmptyTitle">이번 달 가계부를 시작해 보세요</h3>
+              <p>카테고리를 직접 만들거나 이전 달 구조, 기본 템플릿을 불러올 수 있습니다.</p>
+            </div>
+            <div class="quick-start-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="dashStartAddBtn">+ 항목 추가</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="dashLoadTemplateBtn">기본 템플릿</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="dashCopyMonthBtn">다른 월 복사</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 2: 지출 관리 (다단계 트리)                            -->
+        <!-- ========================================================= -->
+        <section id="viewExpenses" class="view-section hidden" aria-label="지출 관리">
+          <div class="bento-card tree-card">
+            <div class="tree-toolbar">
+              <div class="toolbar-top">
+                <div class="search-box">
+                  <span class="search-icon" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <circle cx="11" cy="11" r="8"></circle>
+                      <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                    </svg>
+                  </span>
+                  <input type="text" id="searchInput" placeholder="항목명, 결제수단, 비고 검색" autocomplete="off" />
+                  <button type="button" id="searchClearBtn" class="search-clear hidden" aria-label="검색어 지우기">×</button>
+                </div>
+
+                <div class="toolbar-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="expandAllBtn">모두 펼치기</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="collapseAllBtn">모두 접기</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="addRootBtn">+ 분류 추가</button>
+                  <button type="button" class="btn btn-primary btn-sm" id="addExpenseInlineBtn">+ 지출 추가</button>
+                </div>
+              </div>
+
+              <div class="filter-bar">
+                <div class="filter-chips" id="filterChips" role="group" aria-label="지출 필터">
+                  <button type="button" class="filter-chip active" data-filter="all">전체</button>
+                  <button type="button" class="filter-chip" data-filter="essential">필수 지출</button>
+                  <button type="button" class="filter-chip" data-filter="optional">선택 지출</button>
+                  <button type="button" class="filter-chip" data-filter="fixed">고정지출</button>
+                  <button type="button" class="filter-chip" data-filter="other">기타지출</button>
+                </div>
+
+                <div class="filter-right">
+                  <select id="paymentMethodFilter" class="filter-select" aria-label="결제수단 필터">
+                    <option value="">결제수단 전체</option>
+                  </select>
+                  <button type="button" class="btn-text hidden" id="resetFiltersBtn">필터 초기화</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="filterResultBar" class="filter-result-bar hidden">
+              <span id="filterResultText">필터 결과</span>
+              <strong class="num" id="filterResultSum">0원</strong>
+            </div>
+
+            <div id="treeContainer" class="tree-container"></div>
+
+            <div id="emptyState" class="empty-state hidden">
+              <div class="empty-icon" aria-hidden="true">
+                <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+                </svg>
+              </div>
+              <h3 id="emptyTitle">등록된 지출 항목이 없습니다</h3>
+              <p id="emptyDesc">상위 분류와 하위 항목을 구성하거나 기본 템플릿으로 시작해 보세요.</p>
+              <div class="empty-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="emptyAddBtn">+ 첫 항목 추가</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="loadTemplateBtn">기본 템플릿 불러오기</button>
+                <button type="button" class="btn btn-secondary btn-sm" id="emptyCopyBtn">다른 월에서 복사</button>
+              </div>
+            </div>
+
+            <div id="treeFooter" class="tree-footer hidden">
+              <div class="tree-footer-left">
+                <span id="treeFooterLabel">총 지출 합계</span>
+                <span class="tree-footer-count num" id="treeFooterCount"></span>
+              </div>
+              <span class="tree-footer-total num" id="treeFooterTotal">0원</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VIEW 3: 결제 일정                                          -->
+        <!-- ========================================================= -->
+        <section id="viewSchedule" class="view-section hidden" aria-label="결제 일정">
+          <div class="schedule-summary-grid">
+            <div class="bento-card mini-kpi-card">
+              <div class="mini-kpi-head">
+                <span class="dot-indicator upcoming"></span>
+                <span class="stat-label">결제 예정</span>
+                <span class="mini-kpi-pct num" id="schedUpcomingCount">0건</span>
+              </div>
+              <div class="mini-kpi-value num" id="schedUpcomingTotal">0원</div>
+            </div>
+            <div class="bento-card mini-kpi-card">
+              <div class="mini-kpi-head">
+                <span class="dot-indicator completed"></span>
+                <span class="stat-label">결제 완료</span>
+                <span class="mini-kpi-pct num" id="schedCompletedCount">0건</span>
+              </div>
+              <div class="mini-kpi-value num" id="schedCompletedTotal">0원</div>
+            </div>
+            <div class="bento-card mini-kpi-card">
+              <div class="mini-kpi-head">
+                <span class="dot-indicator undated"></span>
+                <span class="stat-label">결제일 미지정</span>
+                <span class="mini-kpi-pct num" id="schedUndatedCount">0건</span>
+              </div>
+              <div class="mini-kpi-value num" id="schedUndatedTotal">0원</div>
+            </div>
+          </div>
+
+          <div class="bento-card panel-card">
+            <div class="panel-header schedule-header">
+              <div class="seg-mini" id="scheduleTabSeg" role="tablist">
+                <button type="button" class="seg-mini-btn active" data-sched-tab="upcoming">결제 예정</button>
+                <button type="button" class="seg-mini-btn" data-sched-tab="completed">결제 완료</button>
+                <button type="button" class="seg-mini-btn" data-sched-tab="all">전체 일정</button>
+                <button type="button" class="seg-mini-btn" data-sched-tab="undated">미지정</button>
+              </div>
+              <button type="button" class="btn btn-primary btn-sm" id="addScheduledItemBtn">+ 일정 추가</button>
+            </div>
+            <div id="scheduleListContainer" class="schedule-list"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= 모바일 하단 내비게이션 ================= -->
+  <nav id="mobileBottomNav" class="mobile-bottom-nav hidden" aria-label="모바일 메뉴">
+    <button type="button" class="mb-nav-item active" data-view="dashboard">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect width="7" height="9" x="3" y="3" rx="1.5"></rect>
+        <rect width="7" height="5" x="14" y="3" rx="1.5"></rect>
+        <rect width="7" height="9" x="14" y="12" rx="1.5"></rect>
+        <rect width="7" height="5" x="3" y="16" rx="1.5"></rect>
+      </svg>
+      <span>대시보드</span>
+    </button>
+
+    <button type="button" class="mb-nav-item" data-view="expenses">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="8" y1="6" x2="21" y2="6"></line>
+        <line x1="8" y1="12" x2="21" y2="12"></line>
+        <line x1="8" y1="18" x2="21" y2="18"></line>
+        <line x1="3" y1="6" x2="3.01" y2="6"></line>
+        <line x1="3" y1="12" x2="3.01" y2="12"></line>
+        <line x1="3" y1="18" x2="3.01" y2="18"></line>
+      </svg>
+      <span>지출 관리</span>
+    </button>
+
+    <button type="button" class="mb-nav-fab" id="mobileQuickAddBtn" aria-label="빠른 지출 추가">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+      </svg>
+    </button>
+
+    <button type="button" class="mb-nav-item" data-view="schedule">
+      <span class="mb-icon-wrap">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect width="18" height="18" x="3" y="4" rx="2" ry="2"></rect>
+          <line x1="16" y1="2" x2="16" y2="6"></line>
+          <line x1="8" y1="2" x2="8" y2="6"></line>
+          <line x1="3" y1="10" x2="21" y2="10"></line>
+        </svg>
+        <span id="mobileUpcomingDot" class="mb-dot hidden"></span>
+      </span>
+      <span>결제 일정</span>
+    </button>
+
+    <button type="button" class="mb-nav-item" id="mobileMoreBtn" aria-label="더보기 메뉴">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="1"></circle>
+        <circle cx="19" cy="12" r="1"></circle>
+        <circle cx="5" cy="12" r="1"></circle>
+      </svg>
+      <span>더보기</span>
+    </button>
+  </nav>
+
+  <!-- ================= 모바일 더보기 시트 ================= -->
+  <div id="moreSheetBackdrop" class="modal-backdrop hidden">
+    <div class="modal sheet-compact" role="dialog" aria-modal="true" aria-labelledby="moreSheetTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 id="moreSheetTitle">더보기</h2>
+          <div class="sheet-sub" id="moreUserSubtitle"></div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="moreSheetBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body sheet-menu">
+        <button type="button" class="sheet-menu-item" id="moreSalaryBtn">
+          <span class="sheet-menu-label">월 급여(수입) 설정</span>
+          <span class="sheet-menu-value num" id="moreSalaryVal">0원</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="moreCopyMonthBtn">
+          <span class="sheet-menu-label">다른 월 구조 복사</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="moreActivityBtn">
+          <span class="sheet-menu-label">최근 공동 편집 이력</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="moreThemeBtn">
+          <span class="sheet-menu-label">화면 테마</span>
+          <span class="sheet-menu-value" id="moreThemeVal">라이트 모드</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="moreSyncBtn">
+          <span class="sheet-menu-label">지금 동기화</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+        <button type="button" class="sheet-menu-item hidden" id="moreAdminBtn">
+          <span class="sheet-menu-label">허용 사용자 및 시트 관리</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 모바일 항목 액션 시트 ================= -->
+  <div id="rowActionSheetBackdrop" class="modal-backdrop hidden">
+    <div class="modal sheet-compact" role="dialog" aria-modal="true" aria-labelledby="rowActionTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 id="rowActionTitle">항목 관리</h2>
+          <div class="sheet-sub num" id="rowActionSubtitle"></div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="rowActionSheetBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body sheet-menu">
+        <button type="button" class="sheet-menu-item" id="rowActEditBtn">
+          <span class="sheet-menu-label">수정</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="rowActAddChildBtn">
+          <span class="sheet-menu-label">하위 항목 추가</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="rowActMoveUpBtn">
+          <span class="sheet-menu-label">위로 이동</span>
+          <span class="sheet-menu-chevron">↑</span>
+        </button>
+        <button type="button" class="sheet-menu-item" id="rowActMoveDownBtn">
+          <span class="sheet-menu-label">아래로 이동</span>
+          <span class="sheet-menu-chevron">↓</span>
+        </button>
+        <button type="button" class="sheet-menu-item danger" id="rowActDeleteBtn">
+          <span class="sheet-menu-label">삭제</span>
+          <span class="sheet-menu-chevron">›</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 항목 등록/수정 모달 ================= -->
+  <div id="itemModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="itemModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="itemModalTitle">지출 항목 추가</h2>
+        <button type="button" class="modal-close" data-close-modal="itemModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <form id="itemForm" novalidate>
+        <div class="modal-body">
+          <div id="itemRemoteNotice" class="conflict-box hidden">
+            <div id="itemRemoteNoticeText">다른 사용자가 이 항목을 수정했습니다.</div>
+            <div class="notice-actions">
+              <button type="button" class="btn-link" id="itemApplyRemoteBtn">최신 값 불러오기</button>
+            </div>
+          </div>
+
+          <input type="hidden" id="itemId" />
+          <input type="hidden" id="itemExpectedUpdatedAt" />
+
+          <div class="field">
+            <label>항목 유형</label>
+            <div class="segmented" id="itemTypeSeg">
+              <button type="button" class="seg-btn active" data-type="expense">지출 항목</button>
+              <button type="button" class="seg-btn" data-type="group">상위 분류 (자동 합산)</button>
+            </div>
+            <span class="field-hint" id="itemTypeHint"></span>
+          </div>
+
+          <div class="field">
+            <label for="itemParent">상위 항목</label>
+            <select id="itemParent"></select>
+          </div>
+
+          <div class="field">
+            <label for="itemName">항목명 *</label>
+            <input type="text" id="itemName" placeholder="예: 월세, 장보기, 통신비" maxlength="80" required />
+          </div>
+
+          <div class="field" id="itemAmountField">
+            <label for="itemAmount">금액 (원)</label>
+            <div class="amount-input-wrap">
+              <input type="text" id="itemAmount" inputmode="numeric" placeholder="0" autocomplete="off" />
+              <span class="amount-unit">원</span>
+            </div>
+            <div class="quick-amounts">
+              <button type="button" class="quick-chip" data-add-amount="10000">+1만</button>
+              <button type="button" class="quick-chip" data-add-amount="50000">+5만</button>
+              <button type="button" class="quick-chip" data-add-amount="100000">+10만</button>
+              <button type="button" class="quick-chip" data-add-amount="500000">+50만</button>
+              <button type="button" class="quick-chip" data-add-amount="0">초기화</button>
+            </div>
+          </div>
+
+          <div class="form-row-2">
+            <div class="field">
+              <label>지출 구분</label>
+              <div class="segmented seg-3" id="itemExpenseGroupSeg">
+                <button type="button" class="seg-btn active" data-val="">자동</button>
+                <button type="button" class="seg-btn" data-val="fixed">고정</button>
+                <button type="button" class="seg-btn" data-val="other">기타</button>
+              </div>
+            </div>
+            <div class="field">
+              <label>지출 성격</label>
+              <div class="segmented seg-3" id="itemEssentialitySeg">
+                <button type="button" class="seg-btn active" data-val="">자동</button>
+                <button type="button" class="seg-btn" data-val="essential">필수</button>
+                <button type="button" class="seg-btn" data-val="optional">선택</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-row-2" id="itemPaymentRow">
+            <div class="field" id="itemDateField">
+              <label for="itemDate">결제일</label>
+              <input type="date" id="itemDate" />
+            </div>
+            <div class="field" id="itemMethodField">
+              <label for="itemPaymentMethod">결제수단</label>
+              <input type="text" id="itemPaymentMethod" list="paymentMethodDatalist" placeholder="신용카드, 자동이체 등" maxlength="40" />
+              <datalist id="paymentMethodDatalist">
+                <option value="신용카드"></option>
+                <option value="체크카드"></option>
+                <option value="자동이체"></option>
+                <option value="계좌이체"></option>
+                <option value="간편결제"></option>
+                <option value="현금"></option>
+              </datalist>
+            </div>
+          </div>
+
+          <div class="quick-methods" id="quickMethodChips">
+            <button type="button" class="quick-chip" data-method="신용카드">신용카드</button>
+            <button type="button" class="quick-chip" data-method="체크카드">체크카드</button>
+            <button type="button" class="quick-chip" data-method="자동이체">자동이체</button>
+            <button type="button" class="quick-chip" data-method="계좌이체">계좌이체</button>
+            <button type="button" class="quick-chip" data-method="간편결제">간편결제</button>
+            <button type="button" class="quick-chip" data-method="현금">현금</button>
+          </div>
+
+          <div class="field">
+            <label for="itemMemo">비고</label>
+            <input type="text" id="itemMemo" placeholder="메모 입력 (선택)" maxlength="200" />
+          </div>
+
+          <div class="field">
+            <label>그래프 색상</label>
+            <div class="item-color-picker">
+              <div class="color-swatch-strip" id="itemColorSwatches"></div>
+              <label class="color-custom-pill" title="직접 색상 선택">
+                <input type="color" id="itemCustomColor" value="#16A34A" aria-label="직접 색상 선택" />
+                <span>직접 선택</span>
+              </label>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="itemModalBackdrop">취소</button>
+          <button type="submit" class="btn btn-primary" id="itemSubmitBtn">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 급여 수정 모달 ================= -->
+  <div id="salaryModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="salaryModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="salaryModalTitle">월간 총수입 설정</h2>
+        <button type="button" class="modal-close" data-close-modal="salaryModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <form id="salaryForm" novalidate>
+        <div class="modal-body">
+          <div id="salaryRemoteNotice" class="conflict-box hidden">
+            다른 사용자가 이 달의 수입을 변경했습니다. 현재 입력한 내용은 유지됩니다.
+          </div>
+          <div class="field">
+            <label for="salaryAmountInput">월간 총수입 (원)</label>
+            <div class="amount-input-wrap">
+              <input type="text" id="salaryAmountInput" inputmode="numeric" placeholder="0" autocomplete="off" required />
+              <span class="amount-unit">원</span>
+            </div>
+            <div class="quick-amounts">
+              <button type="button" class="quick-chip" data-add-salary="100000">+10만</button>
+              <button type="button" class="quick-chip" data-add-salary="500000">+50만</button>
+              <button type="button" class="quick-chip" data-add-salary="1000000">+100만</button>
+              <button type="button" class="quick-chip" data-add-salary="0">초기화</button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="salaryMemoInput">비고</label>
+            <input type="text" id="salaryMemoInput" placeholder="예: 합산 급여 및 상여" maxlength="200" />
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="salaryModalBackdrop">취소</button>
+          <button type="submit" class="btn btn-primary" id="salarySubmitBtn">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 카테고리 그래프 색상 선택 모달 ================= -->
+  <div id="colorPickerModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal sheet-compact" role="dialog" aria-modal="true" aria-labelledby="colorPickerTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <h2 id="colorPickerTitle">그래프 색상 선택</h2>
+          <div class="sheet-sub" id="colorPickerSubtitle"></div>
+        </div>
+        <button type="button" class="modal-close" data-close-modal="colorPickerModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="color-palette-grid" id="colorPaletteGrid"></div>
+        <div class="color-custom-box">
+          <div class="color-custom-left">
+            <input type="color" id="modalCustomColorInput" class="color-native-input" value="#16A34A" aria-label="사용자 지정 색상" />
+            <span class="color-hex-label num" id="modalCustomColorHex">#16A34A</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="modalApplyCustomColorBtn">이 색상 적용</button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="modalResetColorBtn">기본 색상</button>
+        <button type="button" class="btn btn-secondary" data-close-modal="colorPickerModalBackdrop">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 삭제 확인 모달 ================= -->
+  <div id="deleteModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal sheet-compact" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="deleteModalTitle">항목 삭제</h2>
+        <button type="button" class="modal-close" data-close-modal="deleteModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <p id="deleteConfirmMessage" class="confirm-text"></p>
+        <div id="deleteWarnBox" class="conflict-box hidden"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="deleteModalBackdrop">취소</button>
+        <button type="button" class="btn btn-danger" id="confirmDeleteBtn">삭제</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 동시 편집 충돌 모달 ================= -->
+  <div id="conflictModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="conflictModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="conflictModalTitle">공동 편집 충돌</h2>
+        <button type="button" class="modal-close" data-close-modal="conflictModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="conflictMessage" class="conflict-box"></div>
+        <div id="conflictDetail" class="conflict-detail"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" id="conflictKeepLatestBtn">최신 내용 반영</button>
+        <button type="button" class="btn btn-primary" id="conflictOverwriteBtn">내 수정으로 저장</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 최근 변경 이력 모달 ================= -->
+  <div id="activityModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="activityModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="activityModalTitle">최근 변경 이력</h2>
+        <button type="button" class="modal-close" data-close-modal="activityModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div id="activityList" class="activity-list"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="activityModalBackdrop">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= 다른 월 구조 복사 모달 ================= -->
+  <div id="copyMonthModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="copyMonthModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="copyMonthModalTitle">다른 월 구조 복사</h2>
+        <button type="button" class="modal-close" data-close-modal="copyMonthModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <form id="copyMonthForm">
+        <div class="modal-body">
+          <div class="field">
+            <label for="copySourceMonth">복사할 원본 월</label>
+            <input type="month" id="copySourceMonth" required />
+          </div>
+          <label class="checkbox-row">
+            <input type="checkbox" id="copyIncludeAmounts" />
+            <span>지출 금액도 함께 복사 (미선택 시 0원)</span>
+          </label>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" data-close-modal="copyMonthModalBackdrop">취소</button>
+          <button type="submit" class="btn btn-primary" id="copyMonthSubmitBtn">복사하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ================= 관리자: 허용 사용자 및 시트 설정 모달 ================= -->
+  <div id="adminModalBackdrop" class="modal-backdrop hidden">
+    <div class="modal modal-lg" role="dialog" aria-modal="true" aria-labelledby="adminModalTitle">
+      <div class="sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <h2 id="adminModalTitle">허용 사용자 및 시트 관리</h2>
+        <button type="button" class="modal-close" data-close-modal="adminModalBackdrop" aria-label="닫기">×</button>
+      </div>
+      <div class="modal-body">
+        <div class="sheet-link-box">
+          <span>공용 데이터 스프레드시트</span>
+          <a id="spreadsheetLink" href="#" target="_blank" rel="noopener noreferrer">시트 열기 ↗</a>
+        </div>
+
+        <form id="adminUserForm" class="admin-form-box">
+          <div class="admin-section-title">사용자 추가 / 수정</div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="adminUserEmail">Google 이메일 *</label>
+              <input type="email" id="adminUserEmail" placeholder="example@gmail.com" required />
+            </div>
+            <div class="field">
+              <label for="adminUserName">표시 이름</label>
+              <input type="text" id="adminUserName" placeholder="이름 입력" maxlength="30" />
+            </div>
+          </div>
+          <div class="form-row-2">
+            <div class="field">
+              <label for="adminUserRole">권한</label>
+              <select id="adminUserRole">
+                <option value="editor">공동 편집자 (editor)</option>
+                <option value="admin">관리자 (admin)</option>
+              </select>
+            </div>
+            <div class="field field-end">
+              <label class="checkbox-row" style="height: 42px;">
+                <input type="checkbox" id="adminUserActive" checked />
+                <span>접근 활성화</span>
+              </label>
+            </div>
+          </div>
+          <div class="admin-form-foot">
+            <span class="field-hint">편집자 추가 후 스프레드시트 공유도 함께 설정해 주세요.</span>
+            <button type="submit" class="btn btn-primary btn-sm" id="adminUserSubmitBtn">사용자 저장</button>
+          </div>
+        </form>
+
+        <div>
+          <div class="admin-section-title" style="margin-bottom: 8px;">등록된 사용자</div>
+          <div id="adminUserList" class="user-list"></div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-close-modal="adminModalBackdrop">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 토스트 알림 컨테이너 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- 서버 부트 데이터 -->
+  <div id="bootData" data-boot="<?= bootJson ?>" class="hidden"></div>
+  <?!= include('Script'); ?>
+</body>
+</html>
