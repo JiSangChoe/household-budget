@@ -1,8 +1,20 @@
-# Apps Script 업로드 제외 파일
+# Apps Script 업로드 제외 파일 (운영 소스 5개만 업로드 유지)
 .git/**
+.github/**
+scripts/**
+node_modules/**
+backup/**
+
 .gitignore
 .claspignore
 .clasp.json
 .clasp.json.example
+.clasprc.json
 README.md
-node_modules/**
+*.md
+*.yml
+*.yaml
+*.csv
+*.xlsx
+*.xls
+*.log
