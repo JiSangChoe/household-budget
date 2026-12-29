@@ -2264,6 +2264,14 @@
     to { transform: translateY(0); opacity: 1; }
   }
 
+  .modal > form {
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: hidden;
+  }
+
   .sheet-handle { display: none; }
 
   .modal-header {
@@ -2273,6 +2281,7 @@
     padding: 18px 22px;
     border-bottom: 1px solid var(--border);
     gap: 12px;
+    flex-shrink: 0;
   }
 
   .modal-header h2 { margin: 0; font-size: 16.5px; font-weight: 700; }
@@ -2293,14 +2302,18 @@
   .modal-close:hover { background: var(--surface-hover); color: var(--text); }
 
   .modal-body {
+    flex: 1 1 auto;
+    min-height: 0;
     padding: 18px 22px;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     display: flex;
     flex-direction: column;
     gap: 14px;
   }
 
   .modal-footer {
+    flex-shrink: 0;
     padding: 14px 22px;
     border-top: 1px solid var(--border);
     background: var(--surface-subtle);

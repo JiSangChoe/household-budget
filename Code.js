@@ -73,7 +73,7 @@ function doGet(e) {
 
   return template
     .evaluate()
-    .setTitle('공동 가계부')
+    .setTitle('가계부')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover');
 }
 
