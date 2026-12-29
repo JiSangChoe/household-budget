@@ -3114,12 +3114,14 @@
   }
 
   function formatSyncTime(iso) {
-    if (!iso) return '동기화됨';
+    if (!iso) return '최신 상태';
     const d = new Date(iso);
-    if (isNaN(d.getTime())) return '동기화됨';
+    if (isNaN(d.getTime())) return '최신 상태';
+    const m = d.getMonth() + 1;
+    const day = d.getDate();
     const hh = String(d.getHours()).padStart(2, '0');
     const mm = String(d.getMinutes()).padStart(2, '0');
-    return '동기화 ' + hh + ':' + mm;
+    return '최근 저장 ' + m + '/' + day + ' ' + hh + ':' + mm;
   }
 
   function formatDateTime(iso) {
